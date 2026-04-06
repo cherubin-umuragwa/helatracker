@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  name                  String?
+  password              String
+  profilePicture        String?
+  notificationsEnabled  Boolean   @default(true)
+  notificationSyncTime  Int       @default(5000) // in milliseconds
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  
+  budgets       Budget[]
+  budgetItems   BudgetItem[]
+  moneyEntries  MoneyEntry[]
+  notifications Notification[]
+}
+
+model Budget {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month         DateTime
+  totalBudget   Float
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([userId, month])
+}
+
+model BudgetItem {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  category      String
+  plannedAmount Float
+  actualSpent   Float     @default(0)
+  month         DateTime
+  isPurchased   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model MoneyEntry {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount        Float
+  provenance    String
+  type          String    // "income" or "expense"
+  date          DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Notification {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budgetItemId  String
+  budgetItemName String
+  category      String
+  type          String    // "low-budget", "budget-depleted", "over-budget"
+  message       String
+  plannedAmount Float
+  actualSpent   Float
+  isRead        Boolean   @default(false)
+  dismissed     Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([userId, budgetItemId, type])
+  @@index([userId, isRead])
+  @@index([userId, dismissed])
+}
